@@ -1,10 +1,10 @@
-# 30 Day Map Challenge | Day 11
+### 30 Day Map Challenge | Day 11
 
 ### 11 November 2026 | Senses: Sound
 
-## 🎬 [Play Sound Map](jungle_beats_quicktime.mp4)
+## 🎬 [Play Sound Map](jungle_beats_sound_map.mp4)
 
-## Jungle Beats
+# Jungle Beats
 
 ### A Sound Map In Time
 
@@ -12,17 +12,17 @@ Jungle Beats turns a mixed drum and birdsong recording into an animated sound ma
 
 ## What you need
 
-- Your recording, saved as `junglebeats.mp3`
-- [`render_jungle.py`](render_jungle.py)
-- `uv` and FFmpeg available in Terminal
+- Python 3.14 with NumPy and Pillow 10.1 or later
+- FFmpeg available in Terminal
+- The included [recording](junglebeats.mp3) and [render script](render_jungle.py)
 
 ## Make the video
 
-Place `junglebeats.mp3` and `render_jungle.py` in `day11_sound/`.  
-Then, open Terminal at the repository root and run:
+From this folder, with your Python environment active, run:
 
 ```sh
-uv run --with numpy --with 'Pillow>=10.1' python day11_sound/render_jungle.py day11_sound/junglebeats.mp3 -o day11_sound/jungle_beats_sound_map.mp4
+uv pip install numpy 'Pillow>=10.1'
+python render_jungle.py junglebeats.mp3 -o jungle_beats_sound_map.mp4
 ```
 
 The script analyzes the recording and saves `day11_sound/jungle_beats_sound_map.mp4` with two audio tracks. QuickTime uses the default AAC track for playback. The second track preserves the original MP3 without re-encoding it.

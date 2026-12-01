@@ -1,18 +1,19 @@
-# 30 Day Map Challenge | Day 13
+### 30 Day Map Challenge | Day 13
 ### 13 November 2026 | Interactions
 
 ## Jump To
 
 - [Dataset](#dataset)
 - [Methodology & Tools](#methodology--tools)
+- [Run this project](#run-this-project)
 - [Data validation and processed outputs](#data-validation-and-processed-outputs)
 - [Key Insights](#key-insights)
 - [Reflection](#reflection)
 - [File Structure](#file-structure)
 - [References](#references)
 
-## Typhoon Tracks and Ocean Temperatures
-#### How did typhoon paths and wind strength vary from 2024 to 2026?
+# Typhoon Tracks and Ocean Temperatures
+### How did typhoon paths and wind strength vary from 2024 to 2026?
 
 Where did typhoons change direction or strengthen? What were the sea surface temperatures along their paths? How does the picture change when I look beyond June–September?
 
@@ -64,11 +65,22 @@ The published processing run retained 520 track points. Of these, 511 matched an
 | 2026 | 13 | 315 | 313 | 2 |
 | **Total** | **28** | **520** | **511** | **9** |
 
+## Run this project
+
+Open [the interactive map](typhoon_sst_animation.html) in a browser. The page includes D3.js and the mapped data.
+
+To rerun the data workflow, use Python 3.14, R with `readr` and `dplyr`, and the NetCDF command-line tool `ncdump`. Install the R packages with `install.packages(c("readr", "dplyr"))` in R. The Python kernel and ocean-frame renderer use these packages:
+
+```sh
+uv pip install ipykernel numpy pillow
+```
+
+Download the raw NOAA IBTrACS CSV and OISST NetCDF subsets, then follow [the data workflow](DATA_WORKFLOW.md#run-the-workflow) or open [the validation notebook](04_day13_data_validation.ipynb). The README's file list identifies the scripts for extracting the ocean grids and rendering the background frames.
+
 ## Key Insights
 
-- The map shows 13 qualifying storms in 2026 through 11 November, compared with 10 in 2024 and five in 2025 across all available months. For June–September, the counts are seven, six and three respectively.
-- The timeline and wind bands make it easier to follow changes in direction and strength as the tracks build. 
-- The map provides a starting point for comparing paths and the ocean conditions storms travelled through.
+- Using the same cutoff of 11 November at 03:00 UTC in each year, the map’s area and wind filter retained **9 storms in 2024, 5 in 2025 and 13 in 2026**. The June–September counts were **6, 3 and 7**, respectively. One additional 2024 storm appears when all available months are included.
+- Of 520 retained track points, 511 matched a daily sea surface temperature. Those values ranged from **19.42°C to 31.37°C**. Each value describes the ocean grid cell on the day the storm passed. Testing how ocean temperature affects changes in wind strength would require further analysis.
 
 ## Reflection
 

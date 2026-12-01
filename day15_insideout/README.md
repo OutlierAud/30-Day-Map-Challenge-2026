@@ -1,8 +1,8 @@
-# 30 Day Map Challenge | Day 15
+### 30 Day Map Challenge | Day 15
 ### 15 November 2026 | Inside Out
 
-## The Price of Space
-#### Where did residential land prices rise as populations grew or shrank?
+# The Price of Space
+### Where did residential land prices rise as populations grew or shrank?
 
 Flip the map to compare changes in population and assessed residential land prices across 26 municipalities on Okinawa’s main island. Open `interactive.html` in a browser and select a municipality to follow it across both faces.
 
@@ -20,19 +20,23 @@ Flip the map to compare changes in population and assessed residential land pric
 - Each face has its own scale. 
 - Select a municipality to see the original values and the change in residents or yen per m².
 
-Python: To bbild the standalone HTML map and render the 28-second loop with FFmpeg.  
+## Run this project
 
-To rebuild the map, run:  
-`../.venv/bin/python build_interactive.py` 
-  
-To rebuild the video, run:  
-`../.venv/bin/python render.py`
+Open [the interactive map](interactive.html) in a browser. To rebuild the map or video, use Python 3.14 with NumPy, Pillow and Shapely. Both rebuild scripts load Arial and Arial Bold from the macOS system font directory. On another system, set `FONT` in [`render.py`](render.py) to a folder with those fonts. The video also requires FFmpeg.
+
+```sh
+uv pip install numpy pillow shapely
+python build_interactive.py
+python render.py
+```
+
+The rebuild uses the included [main-island dataset](data/main-island.json). To regenerate that dataset from the included JavaScript data files, run `python prepare.py` first. Refreshing the roads separately with [`fetch_roads.py`](fetch_roads.py) uses curl and, when loading a local extract, pyogrio.
 
 ## Key Insights
 
 - Ginoza had the largest population gain (+7.6%) and Kunigami the largest loss (−8.5%).
 - Assessed residential land prices rose in all 26 municipalities. Kitanakagusuku had the largest rise (+54.9%) and Kunigami the smallest (+2.7%).
-- Naha lost 6,920 residents while its assessed residential land price rose 14.1%.
+- All 12 municipalities that lost residents also recorded higher assessed residential land prices. Naha lost 6,920 residents while its assessed price rose 14.1%.
 
 ## References
 

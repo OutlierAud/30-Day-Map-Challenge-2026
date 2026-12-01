@@ -1,17 +1,18 @@
-# 30 Day Map Challenge | Day 01
+### 30 Day Map Challenge | Day 01
 ### 1 November 2026 | Points: A Map Challenge Classic
 
 ## Jump To
 
 - [Dataset](#dataset)
 - [Methodology & Tools](#methodology--tools)
+- [Run this project](#run-this-project)
 - [Key Insights](#key-insights)
 - [Reflection](#reflection)
 - [File Structure](#file-structure)
 - [References](#references)
 
-## Koala Sightings on the Gold Coast
-#### Where are the koalas?
+# Koala Sightings on the Gold Coast
+### Where are the koalas?
 
 Are sightings clustered?  
 Can we identify any spatial relationships?  
@@ -117,9 +118,23 @@ The record outside the study boundary was excluded from the processed dataset.
 
 **Final dataset: 3,151 occurrence records.**
 
+## Run this project
+
+Use Python 3.14 with pandas, GeoPandas and NumPy for the scripts. The raw sightings CSV and Gold Coast boundary GeoPackage are in `data/`.
+
+```sh
+uv pip install pandas geopandas numpy
+```
+
+From this folder, run `python 01_validate_koalas.py` and `python 02_process_koalas.py` in that order. To regenerate the animation CSV, run `python day01_points/03_animate_koalas.py` from the parent folder of `day01_points/` because that script uses paths relative to that folder.
+
+Open [the map project](day01_koala_sightings.qgz) in QGIS (saved in 3.44.15). Keep the data beside the project and use an internet connection for its online basemap layers.
+
 ## Key Insights
 
-*To be completed following map development.*
+- The finished animation draws on 3,151 validated sightings. Nearly 78% came from the City of Gold Coast Koala Sightings dataset (2,454 records), so that source has a strong influence on the pattern.
+- About half of the retained records date to 2023 (1,581 out of 3,151). The animation shows when sightings were recorded. Comparing koala abundance between years would require data on survey effort and repeat sightings.
+- Only 592 retained records report coordinate uncertainty. Estimating the share of sightings in protected areas would require an overlay with protected-area boundaries and a check of how positional uncertainty affects the result.
 
 ## Reflection
 

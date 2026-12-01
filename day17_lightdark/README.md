@@ -1,15 +1,17 @@
-# 30 Day Map Challenge | Day 17
+### 30 Day Map Challenge | Day 17
 ### 17 November 2026 | Light & Dark
 
 ## Jump To
 
 - [Dataset](#dataset)
 - [Methodology & Tools](#methodology--tools)
+- [Run this project](#run-this-project)
+- [Key Insights](#key-insights)
 - [File Structure](#file-structure)
 - [References](#references)
 
-## Where the Land Ends
-#### How much of the coastline can we see by lighthouse alone?
+# Where the Land Ends
+### How much of the coastline can we see by lighthouse alone?
 
 The idea is to map lighthouses around the world on a slowly rotating black globe. Warm-white points mark the lighthouses, with faint coastlines for context.
 
@@ -25,6 +27,14 @@ The idea is to map lighthouses around the world on a slowly rotating black globe
 1. Load the lighthouse and coastline GeoJSON files.
 2. Use their geographic coordinates to place the lights and draw the coastlines on a sphere.
 3. Style the lights with a soft glow and animate one full rotation.
+
+## Run this project
+
+Open [the scene](day17_lightdark.blend) in Blender. Keep the GeoJSON files in `data/` beside it. To rerun the scene scripts, use Blender's built-in Python through the Scripting workspace. The scripts use Blender's `bpy` and `mathutils` modules, and `scripts/load_land_and_sea.py` also uses NumPy in Blender's Python environment.
+
+## Key Insights
+
+The Blender loader uses 15,114 point features from the OpenStreetMap export. Closely spaced points can make a coastline visible on the globe. A dark stretch can also reflect sparse mapping or features excluded by the point-only loader. Measuring coastline coverage would require confirmed active lights, their range and a definition of what counts as covered.
 
 ## File Structure
 

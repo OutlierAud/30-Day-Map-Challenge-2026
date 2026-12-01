@@ -1,6 +1,6 @@
 # The Yanbaru Kuina Makes a Comeback
 
-**30 Day Map Challenge · Day 20 · Hexagons**
+### 30 Day Map Challenge · Day 20 · Hexagons
 
 The Yanbaru Kuina, or Okinawa Rail, lives only in northern Okinawa Island. This map compares where surveys detected the bird in 2007 and 2024. Japan’s Ministry of the Environment reported that the rail’s range began to recover as teams controlled invasive mongooses. [Species profile](https://www.env.go.jp/nature/kisho/hogozoushoku/yambarukuina.html) · [Survey report, Figure 6](https://kyushu.env.go.jp/okinawa/press_00131.html)
 
@@ -13,7 +13,7 @@ The Yanbaru Kuina, or Okinawa Rail, lives only in northern Okinawa Island. This 
 - **Unfilled land** has no published survey result in the source map.
 - **Coastal hexagons** can extend over the sea because the grid uses whole hexagons. The fill represents survey cells grouped into that hexagon. It does not show where within the hexagon a bird was detected.
 
-The surveys recorded the rail in **102 survey cells in 2007** and **199 in 2024**, with detections extending farther south in 2024. The mapped survey footprint also grew from **72 to 94 hexagons**. The counts refer to survey cells, and the survey figure does not give the number of individual birds.
+The surveys recorded the rail in **102 survey cells in 2007** and **199 in 2024**, with detections extending farther south in 2024. The mapped survey footprint also grew from **72 to 94 hexagons**. Detections also made up a larger share of cells with a published result, rising from **102 of 190 (54%)** to **199 of 261 (76%)**. These are shares of the published survey cells. The two years cover different footprints, and the figure gives no count of individual birds.
 
 ## How the map was made
 
@@ -25,10 +25,10 @@ ChatGPT also created the [Okinawa Rail illustration](media/okinawa_rail.png). Th
 
 ## Run the notebooks
 
-In your Python environment, install the packages for these two notebooks.
+Use Python 3.14 and install the packages for the two notebooks in your active environment.
 
 ```sh
-python -m pip install geopandas matplotlib numpy pillow pyproj shapely ipykernel
+uv pip install geopandas matplotlib numpy pillow pyproj shapely ipykernel
 ```
 
 In VS Code, open the notebook and select that environment as the Python kernel. Run the cells with `day20_hexagons/` as the notebook’s working directory and internet access for the source downloads.

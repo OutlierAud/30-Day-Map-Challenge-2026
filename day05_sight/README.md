@@ -1,4 +1,4 @@
-# 30 Day Map Challenge | Day 05
+### 30 Day Map Challenge | Day 05
 
 ### 5 November 2026 | Senses: Sight
 
@@ -9,14 +9,15 @@
 - [Project](#trading-starlight-for-streetlights)
 - [Dataset](#dataset)
 - [Methodology & Tools](#methodology--tools)
+- [Run this project](#run-this-project)
 - [Key Insights](#key-insights)
 - [Reflection](#reflection)
 - [File Structure](#file-structure)
 - [References](#references)
 
-## Trading Starlight for Streetlights
+# Trading Starlight for Streetlights
 
-#### The Geography of Light Pollution
+### The Geography of Light Pollution
 
 *As Earth gets brighter, skies get dimmer.*
 
@@ -51,6 +52,10 @@ The raster stores rendered RGB colours. Its brightness supports a qualitative re
 2. **Animate the map with PyQGIS.** Move through keyframed views of North America, Europe, East Asia and Australia before pulling back to a wide world view. The script interpolates the map extent and rotation and gradually flattens the opening perspective tilt.
 3. **Render the frames.** Open `day05_starrynight.qgz` in QGIS and run `pan_2D_light_pollution.py` from the QGIS Python Console. With its default settings, the script renders 361 PNGs at 3840 × 2160 and checks each image’s dimensions. It saves the sequence in `Final_Cinematic_Frames_4K_v3` on the desktop.
 4. **Assemble the video.** The rendered PNG sequence is ready to import into QuickTime Player. The soundtrack credit is “Nightlight” by ViiCréateur.
+
+## Run this project
+
+Open [the project](day05_starrynight.qgz) in QGIS (saved in 4.2.3) with the country boundaries and night-lights raster in the paths shown under File Structure. Run [the animation script](pan_2D_light_pollution.py) in the QGIS Python Console, which supplies PyQGIS, Qt and the project interface. QuickTime Player was used to turn the rendered PNG sequence into a movie.
 
 ## Key Insights
 
