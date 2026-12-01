@@ -41,7 +41,7 @@ Open [the Blender source](day25_is_this_a_map-clean-sky.blend) in Blender 5.3. K
 - **Frame 442** starts the seven-second Kashgar run.
 - **Frame 622** shows the fully visible closing question.
 
-The scene runs for **27.9 seconds at 24 fps** and is configured for **1920 × 1080 H.264 MP4**. Use **Render → Render Animation** to export a fresh copy. The [27.9-second scene export](media/is_this_a_map0001-0670.mp4) is also available.
+The scene runs for **27.9 seconds at 24 fps** and is configured for **1920 × 1080 H.264 MP4**. Use **Render → Render Animation** to export a fresh copy. The [final 32-second video](media/to_kashgar.mp4) includes audio. See the [video thumbnail](media/to_kashgar_thumb.jpg).
 
 ## Key Insights
 
@@ -64,8 +64,9 @@ day25_is_this_a_map/
 │   └── mingsha_west_extension_utm.tif
 └── media/
     ├── mingsha_shan_heightmap.png
-    ├── night-sky-opening.jpg
-    └── mingsha_night_sky.png
+    ├── mingsha_night_sky.png
+    ├── to_kashgar.mp4
+    └── to_kashgar_thumb.jpg
 ```
 
 ## References

@@ -64,6 +64,17 @@ uv pip install ipykernel xarray netcdf4 numpy matplotlib
 
 Download [the tide-only NetCDF](https://zenodo.org/records/13882297/files/gridded_constituents_tideonly.nc?download=1) into the `data/` folder. Open [the exploration notebook](01_explore_m2.ipynb) with this day as its working directory. Run the cells in order to inspect the model grid, reconstruct one M₂ cycle and check the results.
 
+### Render the animation
+
+The [editable HTML](water-dance-final-film.html) includes the prepared tidal grid, projected terrain and D3 code. Open it in Chrome to preview the animation. Rendering the video uses Node.js, Chrome and FFmpeg. From this folder, run:
+
+```sh
+node render-water-dance-final-film.mjs --preview
+node render-water-dance-final-film.mjs
+```
+
+The first command checks the loop and saves two 1080p stills. The second writes the 20-second MP4 to `renders/water-dance.mp4`. Set `CHROME_BIN` or `FFMPEG_BIN` if the executables are installed elsewhere. Set `WATER_DANCE_OUTPUT_DIR` to write the video, stills and temporary Chrome profile to another folder. The notebook uses the original NetCDF for the analysis, while the renderer uses the prepared data in the HTML.
+
 ## Key Insights
 
 - At **3.56 hours** into the idealised cycle, the North Sea example is at its crest (**+1.23 m**) while the English Channel example is near its trough (**−1.23 m**). Their phase lags differ by **168.6°**, close to half a cycle.
@@ -79,8 +90,12 @@ Putting both locations on the same clock made the difference in timing visible. 
 day26_water/
 ├── README.md
 ├── 01_explore_m2.ipynb
-└── data/
-    └── gridded_constituents_tideonly.nc
+├── render-water-dance-final-film.mjs
+├── water-dance-final-film.html
+├── data/
+│   └── gridded_constituents_tideonly.nc  # Download for the notebook
+└── media/
+    └── water_dance.mp4
 ```
 
 ## References
