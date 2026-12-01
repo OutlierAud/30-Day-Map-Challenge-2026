@@ -89,7 +89,7 @@ On Windows PowerShell, activate it with `.\.venv\Scripts\Activate.ps1`. Run the 
 | 27 | New tool | — | Pending |
 | 28 | Senses: Feeling | — | Pending |
 | 29 | Raster | — | Pending |
-| 30 | Pen & paper | A hand-drawn map of how Earth’s magnetic field can help birds and salmon find their way. | [The Sixth Sense](day30_pen_paper/sixth_sense.jpg) |
+| 30 | Pen & paper | A hand-drawn map of how Earth’s magnetic field can help birds and salmon find their way. | [The Sixth Sense](day30_pen_paper/) |
 
 ## Licence
 
