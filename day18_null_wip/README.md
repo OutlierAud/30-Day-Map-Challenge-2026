@@ -66,7 +66,7 @@ Of 2,472 SA2 rows per topic, 117 had fewer than 100 eligible people and 10 usabl
 install.packages(c("rmarkdown", "knitr", "sf", "ggplot2", "jsonlite", "scales"))
 ```
 
-Knitting produces the HTML report, six [detailed PNG maps with city insets](media/), and the [combined LinkedIn JPG](media/day18_null_summary.jpg).
+Knitting produces the HTML report, six [detailed PNG maps with city insets](media/), and the [combined JPG](media/day18_null_summary.jpg).
 
 ## Key Insights
 
@@ -116,7 +116,7 @@ Large remote SA2s occupy more space on the national maps. Use the medians for a 
 - [R Markdown analysis](day18_australia_census_null.Rmd)
 - [Detailed PNG maps](media/)
 - [Rendered analysis](day18_australia_census_null.html)
-- [Day 18 LinkedIn graphic — six maps](media/day18_null_summary.jpg)
+- [Day 18 summary graphic — six maps](media/day18_null_summary.jpg)
 
 ## References
 
