@@ -1,0 +1,700 @@
+---
+title: "Australia’s Unanswered Census Questions"
+author: "Audrey Khu | Outlier Aud"
+date: "2026-12-05"
+output: html_document
+---
+
+```{r setup, include=TRUE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## Research Question
+
+> How does including or excluding records with missing responses from the denominator affect the rates we report and the comparisons we make between areas? What should we consider when choosing which denominator to use?
+
+## Methodology
+
+I explore this question using three measures from the 2021 Australian Census: weekly personal income, employment, and language used at home. For each measure, I compare the rate calculated using all eligible records with the rate calculated using only records with a stated response.
+
+- How often was weekly personal income marked *not stated* across Australia’s Statistical Areas Level 2 (SA2s) in the 2021 Census?
+- How does excluding those records from the denominator change the calculated share of people earning at least \$1,000 per week?
+- Repeat the comparison for the share employed among people aged 15 and over and the share using a language other than English at home.
+
+## Load Census Data Set
+
+Start by downloading the 41 MB ZIP and locating the CSV file.
+
+```{r load income census}
+census_url <- paste0(
+  "https://www.abs.gov.au/census/find-census-data/datapacks/download/",
+  "2021_GCP_SA2_for_AUS_short-header.zip"
+)
+
+census_zip <- tempfile(fileext = ".zip")
+options(timeout = 180)
+download.file(census_url, census_zip, mode = "wb")
+
+zip_contents <- unzip(census_zip, list = TRUE)
+income_file <- grep(
+  "/2021Census_G17C_AUST_SA2\\.csv$",
+  zip_contents$Name,
+  value = TRUE
+)
+
+income_file
+```
+
+## Read CSV and Inspect Data
+
+```{r check csv columns names}
+stopifnot(length(income_file) == 1L)
+income_csv <- unzip(census_zip, files = income_file, exdir = tempdir())
+names(read.csv(income_csv, nrows = 0))
+```
+
+```{r inspect income census csv}
+income <- read.csv(
+  income_csv,
+  colClasses = c(SA2_CODE_2021 = "character")
+)
+
+dim(income)
+head(income$SA2_CODE_2021)
+
+```
+
+## Initial Data Summary
+
+This section summarises weekly personal income data for people aged 15 and over across Australia’s Statistical Areas Level 2 (SA2s) in the 2021 Census.
+
+It focuses on two counts per area.
+
+- The number of people aged 15 and over.
+- The number whose weekly personal income was marked *not stated*.
+
+#### Tasks
+
+Check the table dimensions, look for duplicate SA2 codes, and review the distribution of both counts. The *not stated* column contains a published count. An R `NA` in that column would mean the count itself was unavailable.
+
+```{r data-validation-and-summary}
+total <- income$P_Tot_Tot
+not_stated <- income$P_PI_NS_ns_Tot
+
+dim(income)
+anyDuplicated(income$SA2_CODE_2021)
+stopifnot(!anyNA(income$SA2_CODE_2021), !anyDuplicated(income$SA2_CODE_2021))
+
+summary(data.frame(total, not_stated))
+sum(is.na(not_stated))
+sum(total == 0, na.rm = TRUE)
+```
+
+## Compare the Two Rates
+
+- Add the seven published income bands from \$1,000 per week upwards.
+- Compare the rate using all people aged 15 and over with the rate using only people whose income was stated.
+- The numerator stays the same in both calculations.
+- Use SA2s with at least 100 eligible people to limit the influence of very small denominators.
+- Check that the stated-response denominator is positive and that the income-band count fits within it.
+- The ABS adjusts published counts for confidentiality, so independently published figures can differ.
+
+```{r calculate-rates}
+income_bands <- c(
+  "P_1000_1249_Tot", "P_1250_1499_Tot", "P_1500_1749_Tot",
+  "P_1750_1999_Tot", "P_2000_2999_Tot", "P_3000_3499_Tot", "P_3500_more_Tot"
+)
+
+calculate_rates <- function(code, total, not_stated, category_count) {
+  stated <- total - not_stated
+  missing_input <- !complete.cases(total, not_stated, category_count)
+  under_100 <- !missing_input & total >= 0 & total < 100
+  consistent <- total >= 0 & not_stated >= 0 & stated > 0 &
+    category_count >= 0 & category_count <= stated
+  inconsistent <- !missing_input & !under_100 & !consistent
+  valid <- !(missing_input | under_100 | inconsistent)
+
+  rates <- data.frame(sa2_code = code[valid])
+  rates$pct_not_stated <- 100 * not_stated[valid] / total[valid]
+  rates$pct_all <- 100 * category_count[valid] / total[valid]
+  rates$pct_stated <- 100 * category_count[valid] / stated[valid]
+  rates$difference_pp <- rates$pct_stated - rates$pct_all
+  stopifnot(!anyNA(rates$sa2_code), !anyDuplicated(rates$sa2_code))
+  stopifnot(all(rates$difference_pp >= -1e-10))
+  list(
+    rates = rates,
+    excluded = c(
+      "Missing input count" = sum(missing_input),
+      "Fewer than 100 eligible people" = sum(under_100),
+      "Inconsistent counts or unusable denominator" = sum(inconsistent)
+    )
+  )
+}
+
+income_check <- calculate_rates(
+  income$SA2_CODE_2021, total, not_stated, rowSums(income[income_bands])
+)
+```
+
+### Repeat for Employment and Language Used at Home
+
+Table G46B counts people aged 15 and over by labour force status.
+
+- Use the count employed, including people who were employed but away from work.
+- Table G13E counts language used at home across all ages.
+- Use the count reporting a language other than English at home.
+
+```{r employment-and-language}
+read_census_table <- function(table) {
+  suffix <- paste0("/2021Census_", table, "_AUST_SA2.csv")
+  member <- zip_contents$Name[endsWith(zip_contents$Name, suffix)]
+  stopifnot(length(member) == 1L)
+  csv <- unzip(census_zip, files = member, exdir = tempdir())
+  read.csv(csv, colClasses = c(SA2_CODE_2021 = "character"))
+}
+
+employment <- read_census_table("G46B")
+language <- read_census_table("G13E")
+
+employment_check <- calculate_rates(
+  employment$SA2_CODE_2021, employment$P_Tot_Tot,
+  employment$P_LFS_NS_Tot, employment$P_Tot_Emp_Tot
+)
+
+language_check <- calculate_rates(
+  language$SA2_CODE_2021, language$P_Tot_Tot,
+  language$P_LUatH_NS_Tot, language$POL_Tot_Tot
+)
+
+topic_checks <- list(
+  Income = income_check,
+  Employment = employment_check,
+  Language = language_check
+)
+topic_rates <- lapply(topic_checks, function(check) check$rates)
+excluded_areas <- do.call(rbind, lapply(topic_checks, function(check) check$excluded))
+
+knitr::kable(excluded_areas, caption = "SA2s excluded before joining the boundaries")
+```
+
+Each excluded SA2 is counted once, in the first applicable category shown. A missing input is an unavailable published count. The published *not stated* count measures how many people did not answer.
+
+## Join the Census Results to the Map
+
+Load simplified 2021 SA2 boundaries from the ABS feature service.
+
+- The service returns the boundaries in pages.
+- Join by SA2 code and project the map to Australian Albers, an equal-area projection.
+
+```{r load-sa2-boundaries, message=FALSE}
+library(sf)
+library(ggplot2)
+
+boundary_url <- paste0(
+  "https://geo.abs.gov.au/arcgis/rest/services/ASGS2021/SA2/FeatureServer/0/query",
+  "?where=1%3D1&outFields=sa2_code_2021%2Csa2_name_2021",
+  "&outSR=7844&maxAllowableOffset=0.002&orderByFields=objectid",
+  "&resultRecordCount=1500&f=geojson&resultOffset="
+)
+
+pages <- list()
+offset <- 0
+
+repeat {
+  boundary_file <- tempfile(fileext = ".geojson")
+  download.file(paste0(boundary_url, offset), boundary_file, mode = "wb")
+  page <- jsonlite::fromJSON(boundary_file, simplifyVector = FALSE)
+  stopifnot(!is.null(page$features))
+  if (length(page$features) == 0) break
+
+  pages[[length(pages) + 1]] <- st_read(boundary_file, quiet = TRUE)
+  if (!isTRUE(page$exceededTransferLimit)) break
+  offset <- offset + length(page$features)
+}
+
+boundaries <- do.call(rbind, pages)
+stopifnot(!anyNA(boundaries$sa2_code_2021), !anyDuplicated(boundaries$sa2_code_2021))
+boundaries <- boundaries[!st_is_empty(boundaries), ]
+boundaries <- st_make_valid(st_transform(boundaries, 3577))
+
+topic_maps <- lapply(topic_rates, function(rates) {
+  merge(boundaries, rates,
+        by.x = "sa2_code_2021", by.y = "sa2_code", all.x = TRUE)
+})
+
+boundary_checks <- data.frame(
+  "SA2s mapped" = sapply(topic_maps, function(map) sum(!is.na(map$difference_pp))),
+  "Usable SA2s without a boundary" = sapply(topic_rates, function(rates) {
+    sum(!rates$sa2_code %in% boundaries$sa2_code_2021)
+  }),
+  check.names = FALSE
+)
+knitr::kable(boundary_checks)
+```
+
+Usable SA2 counts without a matching boundary are reported separately from the exclusions above.
+
+## Summarise the Effect of Missing Responses
+
+- Use the median to describe a typical mapped SA2 and the 90th percentile to show how large the difference gets toward the upper end.
+- Each area has equal weight.
+- Calculate the difference within each area before taking the median.
+
+```{r summarise-effect}
+summary_stats <- lapply(topic_maps, function(map) {
+  mapped <- st_drop_geometry(map[!is.na(map$difference_pp), ])
+  stopifnot(nrow(mapped) > 0)
+  c(
+    mapped_areas = nrow(mapped),
+    median_not_stated_pct = median(mapped$pct_not_stated),
+    median_difference_pp = median(mapped$difference_pp),
+    p90_difference_pp = unname(quantile(mapped$difference_pp, 0.90))
+  )
+})
+
+results <- do.call(rbind, summary_stats)
+most_missing <- rownames(results)[which.max(results[, "median_not_stated_pct"])]
+largest_gap <- rownames(results)[which.max(results[, "median_difference_pp"])]
+knitr::kable(results, digits = 2)
+```
+
+> **OBSERVATIONS**
+>
+> `r most_missing` had the highest median share marked *not stated* at **`r sprintf("%.2f%%", results[most_missing, "median_not_stated_pct"])`**. `r largest_gap` had the largest median gap at **`r sprintf("%.2f", results[largest_gap, "median_difference_pp"])` percentage points**.
+>
+> Compare income and employment. The median missing-response shares were `r sprintf("%.2f%%", results["Income", "median_not_stated_pct"])` and `r sprintf("%.2f%%", results["Employment", "median_not_stated_pct"])`, respectively. The median gaps were `r sprintf("%.2f", results["Income", "median_difference_pp"])` and `r sprintf("%.2f", results["Employment", "median_difference_pp"])` percentage points. This illustrates why the missing share alone is insufficient to explain the gap.
+
+## Map the Results
+
+**Each topic has two maps**.
+
+- **Maroon shows where answers are missing.** Divide the count marked *not stated* by the number of eligible people.
+- **Blue shows how much the calculated rate changes.** Calculate it once among everyone eligible and once among people who answered. Subtract the first rate from the second, in percentage points.
+- When there are missing answers and at least one person was counted in the category, the second rate is higher because the numerator stays the same and the denominator shrinks. The finding is the **size of the gap**.
+- **Each colour scale is shared across the three topics.** The darkest shade includes values at or above the top legend value
+
+For example, suppose 100 people are eligible, 20 did not answer and 40 reported earning at least \$1,000 per week. The maroon map shows **20%** missing. The blue map shows **+10 percentage points**, because 40 ÷ 100 gives 40% and 40 ÷ 80 gives 50%.
+
+> **OBSERVATIONS**
+>
+> - Two areas can have the same share of missing answers and different gaps.
+> - The gap also depends on how common the category is among people who answered.
+
+```{r map-settings}
+paper <- "#F6F3EC"
+ink <- "#23353F"
+
+map_view <- coord_sf(xlim = c(-2100000, 2200000), ylim = c(-4900000, -950000), expand = FALSE)
+
+map_theme <- theme_void(base_size = 13) +
+  theme(
+    plot.background = element_rect(fill = paper, colour = NA),
+    plot.margin = margin(22, 27, 20, 27),
+    plot.title = element_text(size = 25, face = "bold", colour = ink),
+    plot.subtitle = element_text(size = 13, colour = ink, margin = margin(t = 6, b = 10)),
+    plot.caption = element_text(hjust = 0, size = 9, colour = ink, margin = margin(t = 12)),
+    legend.position = "bottom"
+  )
+
+missing_limit <- ceiling(quantile(
+  unlist(lapply(topic_maps, function(map) map$pct_not_stated)),
+  0.98, na.rm = TRUE
+))
+impact_limit <- ceiling(quantile(
+  unlist(lapply(topic_maps, function(map) map$difference_pp)),
+  0.98, na.rm = TRUE
+))
+
+topic_titles <- c(
+  Income = "Weekly personal income",
+  Employment = "Labour force status",
+  Language = "Language used at home"
+)
+category_labels <- c(
+  Income = "Share earning at least $1,000 per week",
+  Employment = "Share employed among people aged 15+",
+  Language = "Share using a language other than English at home"
+)
+
+make_map <- function(topic, field, subtitle, legend, low, high, limit) {
+  breaks <- c(0, limit / 2, limit)
+  ggplot(topic_maps[[topic]]) +
+    geom_sf(aes(fill = .data[[field]]), colour = paper, linewidth = 0.07) +
+    scale_fill_gradient(
+      low = low, high = high, na.value = "#D2D0C8",
+      limits = c(0, limit), oob = scales::squish,
+      breaks = breaks, labels = c(breaks[1:2], paste0(limit, "+"))
+    ) +
+    map_view + map_theme +
+    labs(
+      title = topic_titles[[topic]], subtitle = subtitle, fill = legend,
+      caption = paste(
+        "Source  Australian Bureau of Statistics · 2021 Census and ASGS Edition 3",
+        "SA2 boundaries · Grey areas have no usable rate under the inclusion rules.",
+        sep = "\n"
+      )
+    )
+}
+
+```
+
+### Export the Detailed Maps
+
+Save one high-resolution PNG for each topic and measure in `media/`.
+
+- Each map shows the national pattern and includes closer views of Perth, Melbourne and Sydney.
+- The national map and its insets use the same colour scale.
+
+```{r detailed-maps}
+library(grid)
+
+cities <- data.frame(
+  name = c("Perth", "Melbourne", "Sydney"),
+  lon = c(115.86, 144.96, 151.21),
+  lat = c(-31.95, -37.81, -33.87)
+)
+city_centres <- st_as_sf(cities, coords = c("lon", "lat"), crs = 4326)
+city_xy <- st_coordinates(st_transform(city_centres, 3577))
+
+inset_bounds <- lapply(seq_len(nrow(cities)), function(i) {
+  x <- unname(city_xy[i, 1])
+  y <- unname(city_xy[i, 2])
+  st_bbox(c(xmin = x - 65000, ymin = y - 44000,
+            xmax = x + 65000, ymax = y + 44000), crs = st_crs(boundaries))
+})
+inset_data <- lapply(topic_maps, function(map) {
+  lapply(inset_bounds, function(bounds) st_filter(map, st_as_sfc(bounds)))
+})
+
+detail_palette <- list(
+  null = c("#EFE0D8", "#BE8D8E", "#743D50"),
+  impact = c("#E3E9E8", "#819DAB", "#2D5267")
+)
+detail_fields <- c(null = "pct_not_stated", impact = "difference_pp")
+detail_limits <- c(null = unname(missing_limit), impact = unname(impact_limit))
+detail_units <- c(null = "%", impact = " pp")
+detail_note <- c(
+  null = "Not stated ÷ all eligible people",
+  impact = "Rate among stated responses minus rate among all eligible people"
+)
+no_value <- "#D3D0C8"
+media_dir <- "media"
+dir.create(media_dir, showWarnings = FALSE)
+
+detail_label <- function(label, x, y, size, bold = FALSE) {
+  grid.text(label, x, y, just = "left", gp = gpar(
+    fontsize = size, col = ink, fontface = if (bold) "bold" else "plain"
+  ))
+}
+
+detail_panel <- function(map, kind, view, line_width) {
+  field <- detail_fields[[kind]]
+  ggplot(map) +
+    geom_sf(aes(fill = .data[[field]]), colour = paper, linewidth = line_width) +
+    scale_fill_gradientn(
+      colours = detail_palette[[kind]], na.value = no_value,
+      limits = c(0, detail_limits[[kind]]), oob = scales::squish
+    ) +
+    view +
+    theme_void() +
+    theme(legend.position = "none", plot.margin = margin(0))
+}
+
+save_detail_map <- function(topic, kind, path) {
+  png(path, width = 2400, height = 1968, res = 240, bg = paper)
+  on.exit(invisible(dev.off()))
+
+  grid.newpage()
+  subtitle <- if (kind == "null") {
+    "Share of eligible people whose answer was not stated"
+  } else {
+    paste("Gap between two rates:", sub("^Share", "share", category_labels[[topic]]))
+  }
+  detail_label("HOW NULL VALUES CHANGE CENSUS RATES", 0.065, 0.94, 11, TRUE)
+  detail_label(topic_titles[[topic]], 0.065, 0.875, 30, TRUE)
+  detail_label(subtitle, 0.067, 0.835, 13)
+
+  print(detail_panel(topic_maps[[topic]], kind, map_view, 0.05),
+        vp = viewport(x = 0.39, y = 0.525, width = 0.68, height = 0.55))
+
+  for (i in seq_len(nrow(cities))) {
+    bounds <- inset_bounds[[i]]
+    view <- coord_sf(
+      xlim = unname(bounds[c("xmin", "xmax")]),
+      ylim = unname(bounds[c("ymin", "ymax")]),
+      expand = FALSE
+    )
+    bottom <- 0.632 - 0.177 * (i - 1)
+    detail_label(cities$name[i], 0.755, bottom + 0.135, 10, TRUE)
+    print(detail_panel(inset_data[[topic]][[i]], kind, view, 0.13),
+          vp = viewport(x = 0.845, y = bottom + 0.063, width = 0.18, height = 0.126))
+  }
+
+  detail_label(detail_note[[kind]], 0.067, 0.205, 10)
+  legend_x <- seq(0.067, 0.487, length.out = 120)
+  grid.rect(legend_x, 0.172, width = diff(legend_x)[1] + 0.0003, height = 0.018,
+            gp = gpar(fill = scales::gradient_n_pal(detail_palette[[kind]])(seq(0, 1, length.out = 120)),
+                      col = NA))
+  limit <- detail_limits[[kind]]
+  ticks <- paste0(c(0, limit / 2, paste0("≥", limit)), detail_units[[kind]])
+  grid.text(ticks, c(min(legend_x), mean(legend_x), max(legend_x)), 0.145,
+            gp = gpar(fontsize = 9, col = ink))
+  grid.rect(0.683, 0.172, width = unit(8, "points"), height = unit(8, "points"),
+            gp = gpar(fill = no_value, col = NA))
+  detail_label("Insufficient data", 0.699, 0.172, 9)
+  detail_label("Source  Australian Bureau of Statistics · 2021 Census and ASGS Edition 3",
+               0.067, 0.075, 9)
+  detail_label("Geography  Statistical Areas Level 2 · Australian Albers",
+               0.067, 0.052, 9)
+}
+
+detail_paths <- character()
+
+for (i in seq_along(topic_maps)) {
+  topic <- names(topic_maps)[i]
+  for (j in seq_along(detail_fields)) {
+    kind <- names(detail_fields)[j]
+    file_name <- sprintf("%02d_%s_%s.png", 2 * (i - 1) + j, tolower(topic), kind)
+    path <- file.path(media_dir, file_name)
+    save_detail_map(topic, kind, path)
+    detail_paths <- c(detail_paths, path)
+  }
+}
+```
+
+```{r show-detailed-maps, echo=FALSE, out.width="100%"}
+knitr::include_graphics(detail_paths)
+```
+
+```{r topic-maps, eval=FALSE, include=FALSE}
+# Run this chunk interactively. Choose Income, Employment or Language.
+preview_topic <- "Employment"
+
+print(make_map(
+  preview_topic, "pct_not_stated", "How often was the answer missing?",
+  "Marked not stated (%)", "#E9D9D2", "#87465C", missing_limit
+))
+
+print(make_map(
+  preview_topic, "difference_pp",
+  paste(category_labels[[preview_topic]],
+        "Rate among stated responses minus rate among all eligible people", sep = "\n"),
+  "Increase (percentage points)", "#DFE9E7", "#244C65", impact_limit
+))
+```
+
+## Do the SA2 Rankings Change?
+
+The maps show the size of each area's gap. The table compares how the same areas rank under the two denominator choices. A quintile is one fifth of the rankings. Equal rates receive the same average rank, so quintiles can contain slightly different numbers of areas.
+
+```{r compare-area-ranks}
+rank_summary <- lapply(topic_maps, function(map) {
+  areas <- st_drop_geometry(map[!is.na(map$difference_pp), ])
+  all_rank <- rank(areas$pct_all)
+  stated_rank <- rank(areas$pct_stated)
+  shift <- abs(stated_rank - all_rank)
+  n <- nrow(areas)
+
+  changed <- sum(ceiling(5 * all_rank / n) != ceiling(5 * stated_rank / n))
+  largest <- which.max(shift)
+  data.frame(
+    correlation = cor(all_rank, stated_rank),
+    changed = changed,
+    changed_pct = 100 * changed / n,
+    max_shift = shift[largest],
+    area = areas$sa2_name_2021[largest],
+    area_code = areas$sa2_code_2021[largest],
+    all_rate = areas$pct_all[largest],
+    stated_rate = areas$pct_stated[largest],
+    all_rank = n + 1 - all_rank[largest],
+    stated_rank = n + 1 - stated_rank[largest]
+  )
+})
+
+rank_table <- do.call(rbind, rank_summary)
+employment_example <- rank_table["Employment", ]
+employment_row <- match(employment_example$area_code, employment$SA2_CODE_2021)
+example_eligible <- employment$P_Tot_Tot[employment_row]
+example_missing_pct <- 100 * employment$P_LFS_NS_Tot[employment_row] / example_eligible
+knitr::kable(
+  data.frame(
+    Topic = rownames(rank_table),
+    "Changed quintile" = sprintf("%s (%.1f%%)", format(rank_table$changed, trim = TRUE),
+                                 rank_table$changed_pct),
+    "Spearman rank correlation" = sprintf("%.3f", rank_table$correlation),
+    "Largest move (rank places)" = format(rank_table$max_shift, trim = TRUE),
+    "Example SA2" = rank_table$area,
+    check.names = FALSE
+  )
+)
+```
+
+Most areas keep a similar position under either denominator, but the choice matters more for some topics. The share of SA2s changing quintile was **`r sprintf("%.1f%%", rank_table["Employment", "changed_pct"])` for employment**, `r sprintf("%.1f%%", rank_table["Income", "changed_pct"])` for income and `r sprintf("%.1f%%", rank_table["Language", "changed_pct"])` for language. A high overall correlation can still hide large moves for individual areas.
+
+**`r employment_example$area`** is an extreme employment example. Its rate went from **`r sprintf("%.1f%%", employment_example$all_rate)`** to **`r sprintf("%.1f%%", employment_example$stated_rate)`**, a gap of **`r sprintf("%.1f", employment_example$stated_rate - employment_example$all_rate)` percentage points**. The area had `r format(example_eligible, big.mark = ",", trim = TRUE)` eligible people, and **`r sprintf("%.1f%%", example_missing_pct)`** had labour force status marked *not stated*, compared with a median of `r sprintf("%.2f%%", results["Employment", "median_not_stated_pct"])` across mapped SA2s. It moved from rank `r employment_example$all_rank` to `r employment_example$stated_rank`, with 1 as the highest rate.
+
+# Reflection
+
+## The percentage of missing responses alone tells us neither how much the reported rate will change in percentage points nor whether excluding those people is appropriate.
+
+The numerator is the same in both rates. The gap depends on how many responses are missing and how common the characteristic is among people who answered.
+
+> **Difference (percentage points) = missing-response share × rate among people with a recorded response.**
+
+Use a decimal for the missing-response share and a percentage for the rate. With 20% missing, an among-respondents rate of 50% gives a 10 percentage-point gap (`0.20 × 50%`). With the same 20% missing and an among-respondents rate of 25%, the gap is 5 percentage points.
+
+For a positive all-eligible rate, the relative increase is the missing share divided by the share who answered. That is a different measure from the percentage-point gap shown on the blue map.
+
+Choose the denominator based on who the rate should describe. If the question is about people who answered, use the stated-response rate. If the question is about everyone eligible, consider whether people who did not answer might differ from those who did. Even a small gap between the two rates leaves that question open.
+
+### What could the rate be for everyone eligible?
+
+The all-eligible rate describes the share recorded in the category. It is also the lower bound on the full-population rate, given these counts. The upper bound adds the missing-response percentage to the all-eligible rate, which puts every unanswered case in the category.
+
+In the example above, 40 of 100 people are recorded in the category and 20 people did not answer. The possible rate for everyone eligible ranges from **40%** if none of those 20 people were in the category to **60%** if all were. The stated-response rate of **50%** describes the 80 people who answered. It would describe all 100 if the people with missing answers had the same rate for this characteristic.
+
+The width of this range, in percentage points, equals the missing-response percentage. The maroon map therefore shows how wide the range is in each area.
+
+The blue map shows sensitivity to the denominator choice. The bounds show how much uncertainty remains about the population rate.
+
+### Summary Image Layout
+
+- Topics are laid out side by side.
+- Each row uses one shared scale.
+- The labels beneath each map give the median across mapped SA2s.
+
+```{r export-summary-map}
+draw_label <- function(label, x, y, size = 12, colour = ink, bold = FALSE, vertical = "centre", family="") {
+  grid.text(label, x, y, just = c("left", vertical), gp = gpar(
+    fontsize = size, col = colour, fontface = if (bold) "bold" else "plain", fontfamily = family
+  ))
+}
+
+draw_scale <- function(low, high, limit, suffix, y) {
+  colours <- scales::seq_gradient_pal(low, high)(seq(0, 1, length.out = 60))
+  x <- seq(0.723, 0.942, length.out = length(colours))
+  grid.rect(x, y, width = 0.0039, height = 0.012,
+            gp = gpar(fill = colours, col = NA))
+  tick_style <- gpar(fontsize = 10, col = ink)
+  grid.text(paste0(c(0, limit / 2), suffix),
+            c(min(x), mean(x)), y - 0.015, gp = tick_style)
+  grid.text(paste0("≥", limit, suffix), 0.946, y - 0.015,
+            just = "right", gp = tick_style)
+}
+
+cream <- "#F6F0E5"
+
+summary_path <- "media/day18_null_summary.jpg"
+# Add this much blank space between the header, maps and footer.
+section_gap_px <- 72
+canvas_height <- 1920 + 2 * section_gap_px
+layout_height <- 1920 / canvas_height
+
+jpeg(summary_path, width = 2100, height = canvas_height,
+     units = "px", res = 150, quality = 95, bg = cream)
+grid.newpage()
+
+# Header is anchored to the top of the taller canvas.
+pushViewport(viewport(y = 1, height = layout_height, just = "top"))
+
+draw_label("Australia’s Unanswered Census Questions", 0.045, 0.95078125,
+           size = 48, bold = FALSE, vertical = "top", col="#333333", family="Helvetica Neue")
+draw_label("2021 Census · Income, employment and language used at home", 0.045, 0.884, 17, "#666666", bold=TRUE, family="Helvetica")
+
+popViewport()
+
+# Centre the map grid, keeping the original map sizes and spacing.
+pushViewport(viewport(height = layout_height))
+# Match the spacing of the three category columns and both map rows.
+column_x <- c(0.194, 0.5, 0.806)
+map_width <- 0.30
+map_height <- 0.214
+
+draw_label("How often was the answer missing?", 0.045, 0.770, 17, "#87465C", TRUE)
+draw_label("Share marked not stated", 0.045, 0.746, 13)
+draw_scale("#E9D9D2", "#87465C", missing_limit, "%", 0.767)
+
+draw_label("How large was the gap?", 0.045, 0.394, 17, "#244C65", TRUE)
+draw_label("Difference between the two rates",
+           0.045, 0.370, 12)
+draw_scale("#DFE9E7", "#244C65", impact_limit, " pp", 0.391)
+
+short_titles <- c(Income = "Income", Employment = "Employment", Language = "Language at home")
+short_measures <- c(
+  Income = "Earning at least $1,000/week",
+  Employment = "Employed among people aged 15+",
+  Language = "Using a language other than English"
+)
+
+for (i in seq_along(topic_maps)) {
+  topic <- names(topic_maps)[i]
+  x <- column_x[i]
+  grid.text(short_titles[[topic]], x, 0.840, gp = gpar(
+    fontsize = 22, col = ink, fontface = "bold"
+  ))
+  grid.text(short_measures[[topic]], x, 0.814, gp = gpar(fontsize = 13, col = ink))
+
+  maroon <- make_map(
+    topic, "pct_not_stated", "", "", "#E9D9D2", "#87465C", missing_limit
+  )
+  blue <- make_map(
+    topic, "difference_pp", "", "", "#DFE9E7", "#244C65", impact_limit
+  )
+  panel_theme <- theme(
+    legend.position = "none", plot.margin = margin(0),
+    plot.background = element_blank(),
+    plot.title = element_blank(), plot.subtitle = element_blank(),
+    plot.caption = element_blank()
+  )
+
+  print(maroon + panel_theme,
+        vp = viewport(x = x, y = 0.595, width = map_width, height = map_height))
+  print(blue + panel_theme,
+        vp = viewport(x = x, y = 0.241, width = map_width, height = map_height))
+  grid.text(sprintf("%.2f%% median missing", results[topic, "median_not_stated_pct"]),
+            x, 0.465, gp = gpar(fontsize = 13, col = "#87465C", fontface = "bold"))
+  grid.text(sprintf("+%.2f pp median gap", results[topic, "median_difference_pp"]),
+            x, 0.116, gp = gpar(fontsize = 13, col = "#244C65", fontface = "bold"))
+}
+
+# Keep the dividers in the column gaps and clear of the row labels.
+divider_x <- (column_x[-1] + column_x[-length(column_x)]) / 2
+divider_style <- gpar(col = "#C6BDAE", lwd = 0.7)
+for (x in divider_x) {
+  grid.lines(c(x, x), c(0.447, 0.733), gp = divider_style)
+  grid.lines(c(x, x), c(0.105, 0.351), gp = divider_style)
+}
+
+popViewport()
+
+# Footer is anchored to the bottom so the credits stay together.
+pushViewport(viewport(y = 0, height = layout_height, just = "bottom"))
+draw_label("Large remote SA2s take up more map space. Small urban SA2s can be hard to see.",
+           0.045, 0.068, 10)
+area_counts <- results[, "mapped_areas"]
+area_labels <- format(area_counts, big.mark = ",", trim = TRUE)
+area_caption <- if (length(unique(area_counts)) == 1L) {
+  paste(area_labels[1], "mapped SA2s per topic")
+} else {
+  paste("Mapped SA2s by topic", paste(rownames(results), area_labels, collapse = " · "))
+}
+draw_label(
+  paste(
+    "Source  Australian Bureau of Statistics · 2021 Census and ASGS Edition 3",
+    area_caption, "Grey areas have no usable rate", "pp = percentage points",
+    sep = " · "
+  ),
+  0.045, 0.04921875, 10, vertical = "bottom"
+)
+
+popViewport()
+invisible(dev.off())
+```
+
+### Combined Map Summary
+
+```{r show-combined-map, echo=FALSE, out.width="100%", fig.alt="Six Census maps comparing missing responses and the effect of excluding them for income, employment and language used at home"}
+knitr::include_graphics(summary_path)
+```
+
+Big areas stand out on the map, even if few people live there. A big dark patch alone says little about how many people lived in areas with a large gap or how many areas had one. The city insets offers a closer look. In the summary table, each area counts once.

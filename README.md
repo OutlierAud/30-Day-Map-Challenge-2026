@@ -56,6 +56,8 @@ source .venv/bin/activate
 
 On Windows PowerShell, activate it with `.\.venv\Scripts\Activate.ps1`. Run the install command from the day README in the same terminal. For notebooks, select that environment as the Python kernel and use the day folder as the working directory, unless the day README specifies a different folder.
 
+If you’d like to explore the Census maps in R, open the R Markdown file in RStudio and click **Knit**. The [Day 18 README](day18_null_wip/README.md) has the setup steps.
+
 ## Challenge Progress Tracker
 
 | Day | Theme | Study & Concept | Status |
@@ -77,7 +79,7 @@ On Windows PowerShell, activate it with `.\.venv\Scripts\Activate.ps1`. Run the 
 | 15 | Inside out | A two-sided map comparing population and residential land price changes across Okinawa's main island. | [The Price of Space](https://okinawapriceofspace.netlify.app/) |
 | 16 | Collaborative map | — | Pending |
 | 17 | Light & dark | How much of the world's coastline can we see by lighthouse alone? | [Where the Land Ends](day17_lightdark/day17_lightdark.mp4) |
-| 18 | NULL | — | Pending |
+| 18 | NULL | What changes when we calculate Census rates using only the people who answered? | [Australia’s Unanswered Census Questions](day18_null_wip/) |
 | 19 | Senses: Smell | — | Pending |
 | 20 | Hexagons | Comparing where surveys detected the Okinawa Rail in 2007 and 2024. | [The Yanbaru Kuina Makes a Comeback](day20_hexagons/) |
 | 21 | OpenStreetMap | — | Pending |
